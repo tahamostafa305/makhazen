@@ -655,11 +655,10 @@
 
   function countFlags() {
     var n = 0;
-    (state.review ? state.review.tables : []).forEach(function (t) {
-      t.rows.forEach(function (r) {
-        n += Object.keys(r.flags || {}).length;
-      });
-    });
+    var t = activeTable();
+    if (t) {
+      t.rows.forEach(function (r) { n += Object.keys(r.flags || {}).length; });
+    }
     return n;
   }
 
