@@ -1,0 +1,17 @@
+{
+  "name": "مخازن — إضافة وصرف ورصيد",
+  "short_name": "مخازن",
+  "description": "متابعة مخزون المخازن التلاتة: رصيد افتتاحي، وارد، منصرف، وقراءة الأوردرات من PDF أو صورة.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#f4f6f7",
+  "theme_color": "#0e7c66",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
