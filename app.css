@@ -169,3 +169,23 @@ table.review .sel{min-width:120px; border:0; background:transparent; padding:8px
   .form-grid{grid-template-columns:1fr}
   .form-grid .span-2{grid-column:span 1}
 }
+
+/* ===== مراجعة الأوردر: لابل بيلتف + كروت على الموبايل ===== */
+table.review textarea.cell-input{
+  resize:none; overflow:hidden; min-height:36px; line-height:1.4;
+  padding:8px 10px; white-space:pre-wrap; word-break:break-word; font-family:inherit;
+}
+table.review td.label-cell textarea.cell-input{min-width:230px; font-weight:600; font-size:13.5px; text-align:right; direction:rtl}
+.review-cards{display:none}
+.rcard{border:1px solid var(--line); border-radius:var(--r-sm); padding:10px; margin-bottom:10px; background:#fff}
+.rcard .rc-label{width:100%; min-height:38px; border:1px solid var(--line); border-radius:8px; font-weight:700; font-size:14px; padding:8px; text-align:right; direction:rtl; background:#fbfdfc}
+.rc-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(72px,1fr)); gap:8px; margin-top:10px}
+.rc-size{display:flex; flex-direction:column; gap:3px; font-size:11.5px; color:var(--muted); font-weight:700}
+.rc-size input{width:100%; border:1px solid var(--line); border-radius:8px; padding:8px 6px; text-align:center; font:inherit; font-size:14.5px; direction:ltr; font-variant-numeric:tabular-nums; background:#fff}
+.rc-size.rc-total input{background:#f3f7f6; font-weight:800}
+.rc-size.uncertain input{background:var(--warn-bg); border-color:#e0a44a; color:#7c4a06}
+.rcard .del-row{border:0; background:none; color:var(--danger); font-size:12px; font-weight:700; padding:8px 0 0; text-align:left}
+@media (max-width:640px){
+  #review-table-wrap{display:none}
+  .review-cards{display:block}
+}
