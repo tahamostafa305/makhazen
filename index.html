@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مخازن — إضافة وصرف ورصيد</title>
+<meta name="theme-color" content="#0e7c66">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مخازن">
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+
+<!-- ===== شاشة البداية ===== -->
+<div id="welcome" class="welcome">
+  <div class="welcome-card">
+    <div class="logo-big" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="64" height="64"><rect x="4" y="4" width="56" height="56" rx="14" fill="#0e7c66"/><path d="M16 26l16-10 16 10v22a2 2 0 0 1-2 2H18a2 2 0 0 1-2-2z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M26 50V36h12v14" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>
+    </div>
+    <h1>مخازن</h1>
+    <p class="muted">إضافة وصرف ورصيد للمخازن التلاتة — اكسسوار، قماش، خيوط. وكل أوردر تقدر تقراه من PDF أو صورة بدل ما تكتبه بإيدك.</p>
+    <ul class="welcome-list">
+      <li>بياناتك محفوظة على جهازك بس — مفيش سيرفر ومفيش تكلفة.</li>
+      <li>يشتغل من غير إنترنت بعد أول فتحة.</li>
+      <li>الأوردر بيتقرا ويتراجع قبل أي حفظ.</li>
+    </ul>
+    <button id="btn-start" class="btn btn-primary btn-lg">ابدأ</button>
+    <p class="tiny muted">مفيش أي بيانات تجريبية — الشاشة هتفضل فاضية لحد ما تدخل أصنافك.</p>
+  </div>
+</div>
+
+<!-- ===== الهيكل ===== -->
+<div id="shell" class="shell" hidden>
+  <aside class="sidebar">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#0e7c66"/><path d="M16 26l16-10 16 10v22a2 2 0 0 1-2 2H18a2 2 0 0 1-2-2z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M26 50V36h12v14" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>
+      <span>مخازن</span>
+    </div>
+    <nav class="nav" id="nav-desktop">
+      <button class="nav-item" data-screen="home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>الرصيد</span>
+      </button>
+      <button class="nav-item" data-screen="items">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg>
+        <span>الأصناف</span>
+      </button>
+      <button class="nav-item" data-screen="moves">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>
+        <span>الحركات</span>
+      </button>
+      <button class="nav-item" data-screen="order">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="15" r="3"/><path d="M20 17l2 2"/></svg>
+        <span>أوردر جديد</span>
+      </button>
+      <button class="nav-item" data-screen="export">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>
+        <span>تصدير</span>
+      </button>
+    </nav>
+    <div class="side-foot tiny muted">نسخة 1.0 — بياناتك على جهازك</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h2 id="page-title">الرصيد</h2>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="btn-offline" title="حالة الاتصال" aria-label="حالة الاتصال">
+          <span class="dot" id="net-dot"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ===== الرصيد ===== -->
+    <section class="screen" id="screen-home">
+      <div class="cards" id="wh-cards"></div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>أرصدة الأصناف</h3>
+          <div class="row-gap">
+            <input type="search" id="home-search" class="input" placeholder="دور على صنف أو كود…">
+            <select id="home-wh" class="input">
+              <option value="">كل المخازن</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="grid" id="home-table">
+            <thead>
+              <tr>
+                <th>الصنف</th><th>الكود</th><th>المخزن</th><th>الوحدة</th>
+                <th class="num">افتتاحي</th><th class="num">وارد</th><th class="num">منصرف</th><th class="num">الرصيد</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="empty" id="home-empty" hidden>
+          <p>لسه مفيش أصناف.</p>
+          <button class="btn btn-primary" data-goto="items">ضيف أول صنف</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== الأصناف ===== -->
+    <section class="screen" id="screen-items" hidden>
+      <div class="panel">
+        <div class="panel-head"><h3>صنف جديد</h3></div>
+        <form id="item-form" class="form-grid">
+          <label>اسم الصنف
+            <input class="input" name="name" required placeholder="مثال: خيط بوليستر أبيض">
+          </label>
+          <label>الكود
+            <input class="input" name="code" placeholder="اختياري">
+          </label>
+          <label>المخزن
+            <select class="input" name="wh" required></select>
+          </label>
+          <label>الوحدة
+            <select class="input" name="unit" required>
+              <option>قطعة</option><option>متر</option><option>كيلو</option>
+              <option>لفة</option><option>كون</option><option>دستة</option><option>كرتونة</option>
+            </select>
+          </label>
+          <label>الرصيد الافتتاحي
+            <input class="input num-input" name="opening" type="number" step="any" inputmode="decimal" value="0">
+          </label>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit" id="item-submit">حفظ الصنف</button>
+            <button class="btn btn-ghost" type="button" id="item-cancel" hidden>إلغاء التعديل</button>
+          </div>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>الأصناف</h3>
+          <input type="search" id="items-search" class="input" placeholder="بحث…">
+        </div>
+        <div class="table-wrap">
+          <table class="grid" id="items-table">
+            <thead><tr><th>الصنف</th><th>الكود</th><th>المخزن</th><th>الوحدة</th><th class="num">افتتاحي</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== الحركات ===== -->
+    <section class="screen" id="screen-moves" hidden>
+      <div class="panel">
+        <div class="panel-head"><h3>حركة جديدة</h3></div>
+        <form id="move-form" class="form-grid">
+          <label>النوع
+            <select class="input" name="type">
+              <option value="in">وارد (إضافة)</option>
+              <option value="out">منصرف (صرف)</option>
+            </select>
+          </label>
+          <label>المخزن
+            <select class="input" name="wh" required></select>
+          </label>
+          <label>الصنف
+            <select class="input" name="itemId" required></select>
+          </label>
+          <label>الكمية
+            <input class="input num-input" name="qty" type="number" step="any" min="0" inputmode="decimal" required>
+          </label>
+          <label>رقم الأوردر
+            <input class="input" name="orderNo" placeholder="اختياري">
+          </label>
+          <label>التاريخ
+            <input class="input" name="date" type="date" required>
+          </label>
+          <label class="span-2">ملاحظة
+            <input class="input" name="note" placeholder="اختياري">
+          </label>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">تسجيل الحركة</button>
+          </div>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>سجل الحركات</h3>
+          <div class="row-gap">
+            <select id="moves-wh" class="input"><option value="">كل المخازن</option></select>
+            <select id="moves-type" class="input">
+              <option value="">الكل</option><option value="in">وارد</option><option value="out">منصرف</option>
+            </select>
+            <input type="search" id="moves-search" class="input" placeholder="صنف أو رقم أوردر…">
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="grid" id="moves-table">
+            <thead><tr><th>التاريخ</th><th>النوع</th><th>الصنف</th><th>المخزن</th><th class="num">الكمية</th><th>الأوردر</th><th>ملاحظة</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="empty" id="moves-empty" hidden><p>مفيش حركات لسه.</p></div>
+      </div>
+    </section>
+
+    <!-- ===== أوردر جديد ===== -->
+    <section class="screen" id="screen-order" hidden>
+      <div class="panel" id="order-upload-panel">
+        <div class="panel-head">
+          <h3>أوردر جديد من ملف</h3>
+          <span class="badge badge-soft">PDF أو صورة</span>
+        </div>
+        <div id="dropzone" class="dropzone">
+          <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="M12 16V4m0 0L8 8m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <p><strong>اسحب الورقة هنا</strong> أو اضغط لاختيار ملف</p>
+          <p class="tiny muted">PDF فيه نص بيتقرا مباشرة. صورة أو ورق مطبوع بيتقرا بـOCR (أول مرة محتاج نت مرة واحدة بس).</p>
+          <input type="file" id="file-input" accept="application/pdf,image/*" hidden>
+        </div>
+        <div class="row-gap mt">
+          <button class="btn btn-ghost" id="btn-manual-order">أو اكتب الأوردر بإيدك</button>
+        </div>
+        <div id="scan-status" class="scan-status" hidden>
+          <div class="spinner"></div>
+          <span id="scan-status-text">بيقرا الملف…</span>
+        </div>
+      </div>
+
+      <div class="panel" id="order-review-panel" hidden>
+        <div class="panel-head">
+          <h3>مراجعة الأوردر</h3>
+          <div class="row-gap">
+            <span class="badge" id="review-flag-count" hidden></span>
+            <button class="btn btn-ghost btn-sm" id="btn-rescan">ملف تاني</button>
+          </div>
+        </div>
+        <div class="banner" id="review-banner" hidden></div>
+
+        <div class="form-grid">
+          <label>رقم الأوردر
+            <input class="input" id="ord-no" placeholder="مثال: 191123-25">
+          </label>
+          <label>الاستايل
+            <input class="input" id="ord-style">
+          </label>
+          <label>PO
+            <input class="input" id="ord-po">
+          </label>
+          <label>التاريخ
+            <input class="input" id="ord-date" type="date">
+          </label>
+          <label class="span-2">ملاحظة
+            <input class="input" id="ord-note" placeholder="اختياري">
+          </label>
+        </div>
+
+        <div class="section-head" id="tables-head">
+          <h4>جدول الكميات</h4>
+          <select id="table-pick" class="input" hidden></select>
+        </div>
+        <div class="table-wrap scroll-x">
+          <table class="grid review" id="review-table"></table>
+        </div>
+        <div class="row-gap mt">
+          <button class="btn btn-ghost btn-sm" id="btn-add-row">+ صف</button>
+          <span class="tiny muted">الخانات الملوّنة محتاجة مراجعة — دوس عليها وعدّلها.</span>
+        </div>
+
+        <div class="section-head">
+          <h4>خامات تتخصم من المخازن</h4>
+          <span class="tiny muted">علّم على اللي عايز يصرف من المخزن</span>
+        </div>
+        <div class="table-wrap scroll-x">
+          <table class="grid review" id="materials-table">
+            <thead>
+              <tr><th></th><th>الخامة</th><th>اللون</th><th>المخزن</th><th>الصنف</th><th class="num">الكمية</th><th>الوحدة</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="row-gap mt">
+          <button class="btn btn-ghost btn-sm" id="btn-add-material">+ خامة</button>
+        </div>
+
+        <div class="save-bar">
+          <div class="tiny muted" id="save-summary"></div>
+          <button class="btn btn-primary" id="btn-save-order">حفظ الأوردر</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== تصدير ===== -->
+    <section class="screen" id="screen-export" hidden>
+      <div class="panel">
+        <div class="panel-head"><h3>تصدير إكسل</h3></div>
+        <div class="export-grid" id="export-wh"></div>
+        <div class="row-gap mt">
+          <button class="btn btn-ghost" id="btn-export-all">تصدير كل الأصناف والحركات</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>تصدير أوردر</h3></div>
+        <div class="row-gap">
+          <select id="export-order" class="input"></select>
+          <button class="btn btn-ghost" id="btn-export-order">تصدير الأوردر</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>نسخة احتياطية</h3></div>
+        <p class="tiny muted">البيانات كلها على جهازك. خد نسخة كل فترة، أو انقلها لجهاز تاني.</p>
+        <div class="row-gap mt">
+          <button class="btn btn-ghost" id="btn-backup">تنزيل نسخة (JSON)</button>
+          <button class="btn btn-ghost" id="btn-restore">استرجاع نسخة</button>
+          <input type="file" id="restore-input" accept="application/json" hidden>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="nav-mobile">
+    <button class="tab-item" data-screen="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>الرصيد</span></button>
+    <button class="tab-item" data-screen="items"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg><span>الأصناف</span></button>
+    <button class="tab-item" data-screen="moves"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>الحركات</span></button>
+    <button class="tab-item" data-screen="order"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="15" r="3"/><path d="M20 17l2 2"/></svg><span>أوردر</span></button>
+    <button class="tab-item" data-screen="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg><span>تصدير</span></button>
+  </nav>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="./db.js"></script>
+<script src="./parser.js"></script>
+<script src="./read.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
