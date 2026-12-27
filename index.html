@@ -6,11 +6,11 @@
 <title>مخازن — إضافة وصرف ورصيد</title>
 <meta name="theme-color" content="#0e7c66">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./icon.svg">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="مخازن">
-<link rel="stylesheet" href="./app.css">
+<link rel="stylesheet" href="./css/app.css">
 </head>
 <body>
 
@@ -257,9 +257,10 @@
           <h4>جدول الكميات</h4>
           <select id="table-pick" class="input" hidden></select>
         </div>
-        <div class="table-wrap scroll-x">
+        <div class="table-wrap scroll-x" id="review-table-wrap">
           <table class="grid review" id="review-table"></table>
         </div>
+        <div class="review-cards" id="review-cards"></div>
         <div class="row-gap mt">
           <button class="btn btn-ghost btn-sm" id="btn-add-row">+ صف</button>
           <span class="tiny muted">الخانات الملوّنة محتاجة مراجعة — دوس عليها وعدّلها.</span>
@@ -327,9 +328,9 @@
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="./db.js"></script>
-<script src="./parser.js"></script>
-<script src="./read.js"></script>
-<script src="./app.js"></script>
+<script src="./js/db.js"></script>
+<script src="./js/parser.js"></script>
+<script src="./js/read.js"></script>
+<script src="./js/app.js"></script>
 </body>
 </html>
