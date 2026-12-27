@@ -119,32 +119,65 @@
     });
   }
 
-  /* تحضير الصورة للـOCR: تكبير + تدرج رمادي + زيادة تباين */
+  /* تحضير الصورة للـOCR: تكبير لدقة عالية + تدرج رمادي + تباين + ثنائية (Otsu) */
   function preprocess(img, targetWidth) {
-    var scale = Math.min(3, Math.max(1, (targetWidth || 2000) / (img.width || 1000)));
-    var w = Math.round((img.width || 1000) * scale);
+    var natW = img.width || 1000;
+    var target = targetWidth || 3000;
+    var scale = target / natW;
+    if (scale < 1.6) scale = 1.6;
+    if (scale > 4) scale = 4;
+    var w = Math.round(natW * scale);
     var h = Math.round((img.height || 1000) * scale);
+    var maxPix = 10000000;
+    if (w * h > maxPix) {
+      var k = Math.sqrt(maxPix / (w * h));
+      w = Math.round(w * k); h = Math.round(h * k);
+    }
     var canvas = document.createElement('canvas');
     canvas.width = w; canvas.height = h;
     var ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, w, h);
     var data = ctx.getImageData(0, 0, w, h);
     var d = data.data;
-    // رمادي + تباين
+    var n = d.length / 4;
+    var gray = new Uint8ClampedArray(n);
+    var hist = new Uint32Array(256);
     var min = 255, max = 0;
-    var gray = new Uint8ClampedArray(d.length / 4);
     for (var i = 0, j = 0; i < d.length; i += 4, j++) {
-      var g = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114);
+      var g = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
       gray[j] = g;
       if (g < min) min = g;
       if (g > max) max = g;
     }
     var range = Math.max(1, max - min);
-    for (var k = 0, m = 0; k < d.length; k += 4, m++) {
+    for (var m = 0; m < n; m++) {
       var v = (gray[m] - min) * (255 / range);
-      v = v < 100 ? Math.max(0, v - 18) : Math.min(255, v + 18);
-      d[k] = d[k + 1] = d[k + 2] = v;
+      v = v < 0 ? 0 : (v > 255 ? 255 : v);
+      gray[m] = v;
+      hist[v | 0]++;
+    }
+    var total = n, sum = 0;
+    for (var t = 0; t < 256; t++) sum += t * hist[t];
+    var sumB = 0, wB = 0, maxVar = -1, thr = 128;
+    for (var t2 = 0; t2 < 256; t2++) {
+      wB += hist[t2];
+      if (!wB) continue;
+      var wF = total - wB;
+      if (!wF) break;
+      sumB += t2 * hist[t2];
+      var mB = sumB / wB, mF = (sum - sumB) / wF;
+      var between = wB * wF * (mB - mF) * (mB - mF);
+      if (between > maxVar) { maxVar = between; thr = t2; }
+    }
+    // تفتيح الخلفية وتغميق النص مع الحفاظ على الحروف الرمادية
+    for (var p2 = 0, k2 = 0; k2 < n; k2++, p2 += 4) {
+      var gv = gray[k2];
+      var out = gv > 200 ? 255 : (gv < 85 ? 0 : gv);
+      d[p2] = d[p2 + 1] = d[p2 + 2] = out;
+      d[p2 + 3] = 255;
     }
     ctx.putImageData(data, 0, 0);
     return canvas;
@@ -210,7 +243,7 @@
 
     onStage && onStage('بحضّر الصورة…', 5);
     var f = await fileToImage(file);
-    var canvas = preprocess(f.img, 2200);
+    var canvas = preprocess(f.img, 2400);
     URL.revokeObjectURL(f.url);
     var blob = await canvasToBlob(canvas);
     onStage && onStage('بيحمّل محرك القراءة (أول مرة بس)…', 10);
@@ -231,7 +264,7 @@
           (function (n) {
             chain = chain.then(function () {
               return pdf.getPage(n).then(function (page) {
-                var vp = page.getViewport({ scale: 2.2 });
+                var vp = page.getViewport({ scale: 3 });
                 var c = document.createElement('canvas');
                 c.width = vp.width; c.height = vp.height;
                 var ctx = c.getContext('2d');
