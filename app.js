@@ -524,62 +524,84 @@
     var t = activeTable();
     if (!t) return;
     var sizes = t.sizes.slice();
+    var colSums = {};
+    sizes.forEach(function (sg) {
+      colSums[sg] = t.rows.reduce(function (a, r) { return a + ((r.values[sg] && r.values[sg].v) || 0); }, 0);
+    });
+    var grand = sizes.reduce(function (a, sg) { return a + colSums[sg]; }, 0);
+
     var html = '<thead><tr><th>اللون / البيان</th>';
-    sizes.forEach(function (s) { html += '<th class="num">' + esc(s) + '</th>'; });
+    sizes.forEach(function (sg) { html += '<th class="num">' + esc(sg) + '</th>'; });
     html += '<th class="num">الإجمالي</th><th></th></tr></thead><tbody>';
     t.rows.forEach(function (row, ri) {
       html += '<tr data-row="' + ri + '">';
       html += '<td class="label-cell' + (row.flags && row.flags._row ? ' uncertain' : '') + '">' +
-        '<input class="cell-input" data-field="color" value="' + esc(row.color || row.label || '') + '" placeholder="لون">' +
-        '</td>';
-      sizes.forEach(function (s) {
-        var c = row.values[s];
+        '<textarea class="cell-input" rows="1" data-field="color" placeholder="لون">' + esc(row.color || row.label || '') + '</textarea></td>';
+      sizes.forEach(function (sg) {
+        var c = row.values[sg];
         var val = c && c.v != null ? c.v : '';
-        var cls = row.flags && row.flags[s] ? ' uncertain' : '';
-        html += '<td class="' + cls + '"><input class="cell-input" data-field="v:' + esc(s) + '" inputmode="decimal" value="' + esc(val) + '"></td>';
+        var cls = row.flags && row.flags[sg] ? ' uncertain' : '';
+        html += '<td class="' + cls + '"><input class="cell-input" data-field="v:' + esc(sg) + '" inputmode="decimal" value="' + esc(val) + '"></td>';
       });
       var tot = row.values.TOTAL;
       html += '<td class="total-cell' + (row.flags && row.flags.TOTAL ? ' uncertain' : '') + '">' +
         '<input class="cell-input" data-field="v:TOTAL" inputmode="decimal" value="' + esc(tot && tot.v != null ? tot.v : '') + '"></td>';
-      html += '<td><button class="del-row" data-del-row="' + ri + '" title="حذف الصف">✕</button></td>';
-      html += '</tr>';
+      html += '<td><button class="del-row" data-del-row="' + ri + '" title="حذف الصف">✕</button></td></tr>';
     });
-    html += '</tbody>';
-    // صف إجمالي محسوب
-    var colSums = {};
-    sizes.forEach(function (s) {
-      colSums[s] = t.rows.reduce(function (a, r) { return a + ((r.values[s] && r.values[s].v) || 0); }, 0);
-    });
-    var grand = sizes.reduce(function (a, s) { return a + colSums[s]; }, 0);
-    html += '<tfoot><tr><td>مجموع الجدول</td>';
-    sizes.forEach(function (s) { html += '<td class="num">' + fmt(colSums[s]) + '</td>'; });
+    html += '</tbody><tfoot><tr><td>مجموع الجدول</td>';
+    sizes.forEach(function (sg) { html += '<td class="num">' + fmt(colSums[sg]) + '</td>'; });
     html += '<td class="num">' + fmt(grand) + '</td><td></td></tr></tfoot>';
+
+    var cards = t.rows.map(function (row, ri) {
+      var inner = '<textarea class="cell-input rc-label" rows="1" data-field="color" placeholder="لون">' +
+        esc(row.color || row.label || '') + '</textarea><div class="rc-grid">';
+      sizes.forEach(function (sg) {
+        var c = row.values[sg];
+        var val = c && c.v != null ? c.v : '';
+        var cls = row.flags && row.flags[sg] ? ' uncertain' : '';
+        inner += '<label class="rc-size' + cls + '"><span>' + esc(sg) + '</span>' +
+          '<input class="cell-input" data-field="v:' + esc(sg) + '" inputmode="decimal" value="' + esc(val) + '"></label>';
+      });
+      var tot = row.values.TOTAL;
+      inner += '<label class="rc-size rc-total' + (row.flags && row.flags.TOTAL ? ' uncertain' : '') + '"><span>الإجمالي</span>' +
+        '<input class="cell-input" data-field="v:TOTAL" inputmode="decimal" value="' + esc(tot && tot.v != null ? tot.v : '') + '"></label>';
+      inner += '</div><button class="del-row" data-del-row="' + ri + '">حذف الصف</button>';
+      return '<div class="rcard" data-row="' + ri + '">' + inner + '</div>';
+    }).join('');
 
     var tbl = $('#review-table');
     tbl.innerHTML = html;
+    var cardsEl = $('#review-cards');
+    if (!cardsEl) {
+      cardsEl = document.createElement('div');
+      cardsEl.id = 'review-cards';
+      cardsEl.className = 'review-cards';
+      var wrap = $('#review-table-wrap') || tbl.parentNode;
+      if (wrap && wrap.parentNode) wrap.parentNode.insertBefore(cardsEl, wrap.nextSibling);
+      else document.body.appendChild(cardsEl);
+    }
+    cardsEl.innerHTML = cards;
+    bindReviewInputs(tbl, t);
+    bindReviewInputs($('#review-cards'), t);
+    autoSizeAll(tbl);
+    autoSizeAll($('#review-cards'));
+  }
 
-    $$('input.cell-input', tbl).forEach(function (inp) {
-      inp.addEventListener('change', function () {
-        var tr = inp.closest('tr');
-        var ri = parseInt(tr.getAttribute('data-row'), 10);
-        var row = t.rows[ri];
-        if (!row) return;
-        var field = inp.getAttribute('data-field');
-        if (field === 'color') {
-          row.color = inp.value.trim();
-          row.label = row.color;
-        } else {
-          var key = field.slice(2);
-          var v = Parser.parseNum(inp.value);
-          row.values[key] = { v: v == null ? null : v, conf: 1 };
-          if (key !== 'TOTAL') recomputeRowTotal(row, t.sizes);
-        }
-        row.flags = {};
-        renderReviewTable();
-        updateSaveSummary();
-      });
+  function autoSize(el) {
+    if (!el || el.tagName !== 'TEXTAREA') return;
+    el.style.height = 'auto';
+    el.style.height = Math.max(36, el.scrollHeight + 2) + 'px';
+  }
+  function autoSizeAll(root) {
+    $$('textarea.cell-input', root).forEach(autoSize);
+  }
+
+  function bindReviewInputs(root, t) {
+    $$('input.cell-input, textarea.cell-input', root).forEach(function (inp) {
+      inp.addEventListener('change', function () { onReviewCellChange(t, inp); });
+      if (inp.tagName === 'TEXTAREA') inp.addEventListener('input', function () { autoSize(inp); });
     });
-    $$('[data-del-row]', tbl).forEach(function (b) {
+    $$('[data-del-row]', root).forEach(function (b) {
       b.addEventListener('click', function () {
         var ri = parseInt(b.getAttribute('data-del-row'), 10);
         t.rows.splice(ri, 1);
@@ -587,6 +609,31 @@
         updateSaveSummary();
       });
     });
+  }
+
+  function onReviewCellChange(t, inp) {
+    var holder = inp.closest('[data-row]');
+    if (!holder) return;
+    var ri = parseInt(holder.getAttribute('data-row'), 10);
+    var row = t.rows[ri];
+    if (!row) return;
+    var field = inp.getAttribute('data-field');
+    if (field === 'color') {
+      row.color = inp.value.trim();
+      row.label = row.color;
+    } else {
+      var key = field.slice(2);
+      var v = Parser.parseNum(inp.value);
+      row.values[key] = { v: v == null ? null : v, conf: 1 };
+      if (key !== 'TOTAL') recomputeRowTotal(row, t.sizes);
+    }
+    row.flags = {};
+    renderReviewTable();
+    updateSaveSummary();
+    var cardsBox = $('#review-cards');
+    var visible = (cardsBox && cardsBox.offsetParent) ? '#review-cards' : '#review-table';
+    var el = document.querySelector(visible + ' [data-row="' + ri + '"] [data-field="' + field + '"]');
+    if (el) { el.focus(); if (el.tagName === 'INPUT') el.select(); }
   }
 
   function recomputeRowTotal(row, sizes) {
