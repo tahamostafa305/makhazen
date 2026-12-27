@@ -71,7 +71,7 @@ label{display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:
 .nav-item.active{background:var(--primary); color:#fff}
 .side-foot{margin-top:auto; padding:6px}
 .main{padding:18px 22px 60px; min-width:0}
-.topbar{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; position:sticky; top:0; background:var(--bg); padding:8px 0; z-index:5}
+.topbar{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; position:relative; background:var(--bg); padding:8px 0; z-index:5}
 .dot{display:inline-block; width:9px;height:9px;border-radius:50%; background:#22c55e}
 .dot.off{background:#b45309}
 
